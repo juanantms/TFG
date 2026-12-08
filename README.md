@@ -1,96 +1,142 @@
+<div align="center">
 
-# TFG: Integración de Robot Manipulador en un Sistema Distribuido con ROS 
+# Integración de Robot Manipulador en un Sistema Distribuido con ROS
 
-Este repositorio contiene el código y la configuración necesarios para trabajar con los brazos robóticos Staubli TX-90 y TX2-90 utilizando ROS y el paquete `MoveIt`. Aquí aprenderás a configurar un workspace de ROS, a clonar este repositorio y a ejecutar un ejemplo.
+**Trabajo Fin de Grado · Ingeniería Informática · Universidad de Granada · 2024**
 
-## Requisitos Previos
+![ROS](https://img.shields.io/badge/ROS-Melodic-22314E?logo=ros&logoColor=white)
+![MoveIt](https://img.shields.io/badge/MoveIt-planificación-3B7EA1)
+![Gazebo](https://img.shields.io/badge/Gazebo-simulación-F58113)
+![Python](https://img.shields.io/badge/Python-scripts-3776AB?logo=python&logoColor=white)
+![Stäubli](https://img.shields.io/badge/Stäubli-TX--90%20·%20TX2--90-FFB300)
 
-- **ROS Melodic** instalado en tu sistema.
-- Familiaridad básica con ROS.
+<img src="docs/img/robot-real.jpg" width="420" alt="Brazo robótico Stäubli TX2-90 en el laboratorio">
 
-## 1. Creación del Workspace de ROS
+📄 [Memoria completa (PDF)](TFG.pdf)
 
-1. Abre una terminal y crea una carpeta para el workspace de ROS (usualmente llamada `catkin_ws` o similar):
+</div>
 
-   ```bash
-   mkdir -p ~/catkin_ws/src
-   cd ~/catkin_ws
-   ```
+---
 
-2. Inicializa el workspace usando `catkin_make`:
+## 📌 Resumen
 
-   ```bash
-   catkin_make
-   ```
+Sistema de control para operar un **brazo robótico industrial Stäubli de forma remota a través de ROS**, desarrollado primero en simulación y validado después con el robot físico.
 
-   Esto creará las carpetas necesarias (`build`, `devel`) dentro del workspace.
+El trabajo se enmarca en el contexto de **IFMIF-DONES**, una instalación de investigación para la energía de fusión en Granada, donde la manipulación remota es imprescindible porque la radiación impide la intervención humana directa.
 
-3. Configura el entorno para ROS:
+### Objetivos
 
-   ```bash
-   source devel/setup.bash
-   ```
+| | Objetivo | Resultado |
+| --- | --- | --- |
+| **OE1** | Comunicar el brazo robótico con ROS para controlarlo de forma remota | ✅ |
+| **OE2** | Simular el brazo en un entorno virtual (Gazebo + RViz) | ✅ |
+| **OE3** | Planificar trayectorias seguras y sin colisiones con MoveIt | ✅ |
+| **OE4** | Validar el sistema con el robot físico y comparar con la simulación | ✅ |
+| **OE5** | Publicar y documentar el código en abierto | ✅ |
 
-   Añade esta línea al archivo `~/.bashrc` para que se ejecute automáticamente cada vez que abras una terminal:
+## 🔧 Qué he hecho
 
-   ```bash
-   echo "source ~/catkin_ws/devel/setup.bash" >> ~/.bashrc
-   source ~/.bashrc
-   ```
+- **Paquetes de configuración de MoveIt** para el TX-90 (simulación) y el TX2-90 (robot real): matriz de colisiones, grupo de planificación, cinemática KDL y controladores `FollowJointTrajectory`.
+- **Simulación en Gazebo** del TX-90 integrada con MoveIt en RViz, para probar trayectorias sin riesgo para el hardware.
+- **Conexión con el robot real** a través del controlador Stäubli CS9 usando `staubli_val3_driver`.
+- **Scripts en Python** que planifican trayectorias cartesianas por puntos de paso, ajustan velocidad y aceleración para el hardware real y miden tiempos y longitud de la trayectoria.
+- **Comparativa de planificadores** de OMPL ejecutando la misma tarea 10 veces con cada uno.
 
-## 2. Clonar el Repositorio en el Workspace
+<div align="center">
+<img src="docs/img/simulacion-rviz-gazebo.jpg" width="700" alt="Planificación en RViz (izquierda) y ejecución en Gazebo (derecha)">
+<br><sub>Planificación con MoveIt en RViz (izquierda) y ejecución en Gazebo (derecha)</sub>
+</div>
 
-Asegúrate de que estás en la carpeta `src` de tu workspace y luego clona este repositorio:
+## 🧪 Pruebas y resultados
 
-```bash
-cd ~/catkin_ws/src
-git clone https://github.com/juanantms/TFG.git
+### Simulación
+
+El brazo recorre una serie de posiciones y orientaciones definidas en el script y llega al objetivo con éxito.
+🎬 [Vídeo de la ejecución en simulación](https://drive.google.com/file/d/1_sdxb-2qSfYwE0I74a8upIVyYVSpTUe3/view?usp=sharing)
+
+### Prueba de precisión con el robot real
+
+Con un rotulador como efector final, el **Stäubli TX2-90** dibujó un cuadrado de 10 cm de lado en dos ejecuciones independientes. Los dos cuadrados salieron completos, con lados de unos 10 cm y ángulos prácticamente rectos. Se observó una ligera vibración durante el trazado, que queda como línea de mejora.
+
+<div align="center">
+<img src="docs/img/dibujando-cuadrado.jpg" height="320" alt="El robot dibujando el cuadrado">
+<img src="docs/img/resultado-cuadrados.jpg" height="320" alt="Cuadrados dibujados en las dos ejecuciones">
+</div>
+
+🎬 Vídeos: [Test 1](https://drive.google.com/file/d/1KGRB4F_AUkDJ6qZb_lW5haYQFWR1Ux_4/view?usp=sharing) · [Test 2](https://drive.google.com/file/d/1KITg0rt7IoIl2kT_aM7KXF7utZbbH2TY/view?usp=sharing)
+
+### Comparativa de algoritmos de planificación
+
+Media de 10 ejecuciones de la misma trayectoria en simulación. La longitud se mide en el espacio de articulaciones: cuanto menor, menos movimiento de las juntas.
+
+| Métrica | RRTConnect | RRTStar | LazyPRM | BKPIECE | SPARS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Longitud de la trayectoria | 20.86 | 23.62 | 24.86 | 22.65 | **19.32** |
+| Tiempo de ejecución (s) | 9.20 | 9.10 | 9.08 | **8.92** | 9.16 |
+| Tiempo de cálculo (s) | 0.061 | 0.067 | 0.073 | **0.058** | 0.060 |
+
+**Conclusión:** BKPIECE ofrece el mejor equilibrio entre rapidez de cálculo, tiempo de ejecución y estabilidad. SPARS consigue la trayectoria más corta, pero es algo más lento.
+
+## 📁 Estructura del repositorio
+
+```
+TFG/
+├── TFG.pdf                         Memoria del trabajo
+├── staubli_experimental/
+│   ├── staubli_tx90_gazebo/        Modelo del TX-90 para Gazebo
+│   ├── staubli_tx90_support/       URDF y configuración del TX-90
+│   ├── staubli_tx90_moveit_config/ MoveIt para el TX-90 + scripts de movimiento
+│   ├── staubli_tx2_90_support/     URDF y configuración del TX2-90
+│   └── staubli_tx2_90_moveit_config/ MoveIt para el TX2-90 (robot real)
+└── staubli_val3_driver/            Driver para el controlador Stäubli CS9
 ```
 
-Esto descargará el contenido de este repositorio en la carpeta `src`.
+## 🚀 Puesta en marcha
 
-## 3. Estructura de Carpetas del Repositorio
-
-Este repositorio contiene las siguientes carpetas principales dentro de `src`:
-
-- **staubli_experimental**: Contiene configuraciones experimentales y archivos de soporte para los brazos Staubli TX-90 y TX2-90 en ROS, incluyendo descripciones en URDF y Xacro, configuraciones de simulación en Gazebo y paquetes para la planificación de movimientos con MoveIt!.
-- **staubli_val3_driver**: Incluye el driver `staubli_val3_driver` para comunicarse con el controlador CS9 de Staubli, lo cual permite enviar comandos y recibir el estado del brazo robótico.
-
-## 4. Compilar el Workspace
-
-Después de clonar el repositorio, regresa a la carpeta principal de tu workspace y ejecuta `catkin_make` para compilar todo el contenido:
+**Requisitos:** Ubuntu 18.04 con **ROS Melodic**, MoveIt y Gazebo.
 
 ```bash
+# 1. Crear el workspace
+mkdir -p ~/catkin_ws/src && cd ~/catkin_ws/src
+
+# 2. Clonar el repositorio
+git clone https://github.com/juanantms/TFG.git
+
+# 3. Compilar y cargar el entorno
 cd ~/catkin_ws
 catkin_make
+source devel/setup.bash
 ```
 
-Si todo está correctamente configurado, la compilación debería finalizar sin errores.
+### Simulación
 
-## 5. Ejecutar un Ejemplo
+```bash
+# Solo MoveIt en RViz
+roslaunch staubli_tx90_moveit_config demo.launch
 
-Para ejecutar un ejemplo de movimiento con `MoveIt` y el brazo Staubli TX-90, sigue estos pasos:
+# MoveIt en RViz + Gazebo
+roslaunch staubli_tx90_moveit_config demo_gazebo.launch
+```
 
-1. Asegúrate de tener el entorno de ROS cargado:
+Con la simulación en marcha, en otra terminal:
 
-   ```bash
-   source devel/setup.bash
-   ```
+```bash
+rosrun staubli_tx90_moveit_config move_robot_waypoints.py
+```
 
-2. Lanza el archivo de configuración de `MoveIt` para el brazo Staubli TX-90:
+El script recorre varios puntos de paso y muestra en la terminal el tiempo de cálculo, el número de puntos y la longitud de la trayectoria.
 
-   ```bash
-   roslaunch staubli_tx90_moveit_config demo.launch
-   ```
+### Robot real
 
-   Esto abrirá una ventana de `RViz` donde podrás visualizar el robot y planificar movimientos.
+La conexión con el controlador CS9 sigue la [guía de `staubli_val3_driver`](https://github.com/ros-industrial/staubli_val3_driver/blob/master/staubli_val3_driver/README.md). Con el driver conectado:
 
-3. **Ejecutar un Script de Ejemplo**:
+```bash
+rosrun staubli_tx2_90_moveit_config move_robot_real.py
+```
 
-   Puedes ejecutar un script de ejemplo para mover el brazo a través de waypoints. Asegúrate de que el nodo `MoveIt` está en ejecución y abre una nueva terminal. Luego, ejecuta el siguiente comando:
+> ⚠️ Con el robot real, comprueba siempre el espacio de trabajo y mantén la parada de emergencia a mano. Los scripts para el robot real limitan la velocidad y la aceleración.
 
-   ```bash
-   rosrun staubli_tx90_moveit_config move_robot_real.py
-   ```
+## 🙌 Créditos
 
-   Este script mueve el robot a través de varios puntos predefinidos, usando el controlador de `MoveIt`.
+- Dirigido por **Francisco Barranco Expósito**, Departamento de Ingeniería de Computadores, Automática y Robótica (UGR).
+- Basado en los paquetes de [ROS-Industrial](https://github.com/ros-industrial): [`staubli_experimental`](https://github.com/ros-industrial/staubli_experimental) y [`staubli_val3_driver`](https://github.com/ros-industrial/staubli_val3_driver), que mantienen sus licencias originales.
